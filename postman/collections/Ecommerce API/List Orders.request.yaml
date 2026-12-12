@@ -1,0 +1,7 @@
+$kind: http-request
+name: List Orders
+url: '{{base_url}}/api/v1/orders'
+method: GET
+headers:
+  Accept: application/json
+order: 1000

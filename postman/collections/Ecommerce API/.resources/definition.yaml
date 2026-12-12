@@ -1,0 +1,71 @@
+$kind: collection
+description: Laravel Sanctum cookie-session auth. A collection-level pre-request script fetches the CSRF cookie, logs in as a customer, and sets X-XSRF-TOKEN, Origin and Accept on every request.
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      const baseUrl = pm.environment.get('base_url') || 'http://localhost:8000';
+      const origin = pm.environment.get('origin') || 'http://localhost:5173';
+      const email = pm.environment.get('customer_email');
+      const password = pm.environment.get('customer_password');
+      const TTL_MS = 30 * 60 * 1000;
+
+      const reqPath = pm.request.url.getPath();
+      const skip = reqPath.includes('/sanctum/csrf-cookie') || reqPath.endsWith('/api/v1/login') || reqPath.endsWith('/api/v1/register');
+
+      const getXsrf = () => new Promise((resolve, reject) => {
+        pm.cookies.jar().get(baseUrl, 'XSRF-TOKEN', (err, cookie) => {
+          if (err || !cookie) return reject(err || new Error('XSRF-TOKEN cookie not found'));
+          resolve(decodeURIComponent(cookie));
+        });
+      });
+
+      const send = (opts) => new Promise((resolve, reject) => {
+        pm.sendRequest(opts, (err, res) => err ? reject(err) : resolve(res));
+      });
+
+      const ensureSession = async () => {
+        const loggedInAt = Number(pm.environment.get('session_started_at') || 0);
+        if (Date.now() - loggedInAt < TTL_MS) return;
+
+        if (!email || !password) {
+          throw new Error('Set customer_email and customer_password in the environment (mark password as secret).');
+        }
+
+        // 1. CSRF cookie
+        await send({
+          url: `${baseUrl}/sanctum/csrf-cookie`,
+          method: 'GET',
+          header: { Accept: 'application/json', Origin: origin, Referer: origin + '/' }
+        });
+        let xsrf = await getXsrf();
+
+        // 2. Login
+        const login = await send({
+          url: `${baseUrl}/api/v1/login`,
+          method: 'POST',
+          header: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            Origin: origin,
+            Referer: origin + '/',
+            'X-XSRF-TOKEN': xsrf
+          },
+          body: { mode: 'raw', raw: JSON.stringify({ email, password }) }
+        });
+        if (login.code >= 400) {
+          throw new Error(`Login failed (${login.code}): ${login.text()}`);
+        }
+        pm.environment.set('session_started_at', String(Date.now()));
+      };
+
+      if (!skip) {
+        await ensureSession();
+        // Login regenerates the session/XSRF cookie, so read it again
+        const xsrf = await getXsrf();
+        pm.globals.set('xsrf_token', xsrf);
+        pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: xsrf });
+        pm.request.headers.upsert({ key: 'Origin', value: origin });
+        pm.request.headers.upsert({ key: 'Referer', value: origin + '/' });
+        pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });
+      }
