@@ -587,6 +587,10 @@ tbody tr:last-child td {
   min-height: 40px;
 }
 
+.error-message {
+  color: #b30000;
+}
+
 @media (max-width: 760px) {
   .header-inner,
   .admin-header {

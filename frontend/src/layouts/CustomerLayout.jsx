@@ -5,7 +5,7 @@ function CustomerLayout({ children }) {
     <>
       <Header />
       <main className="page-container">{children}</main>
-      <footer className="site-footer">Simple Store · Static frontend demo</footer>
+      <footer className="site-footer"></footer>
     </>
   )
 }
