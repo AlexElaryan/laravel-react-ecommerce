@@ -15,25 +15,13 @@ function ProductDetailsPage() {
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [quantity, setQuantity] = useState(1);
+    const [quantity, setQuantity] = useState('1');
 
-	const {addItem, error: cartError} = useCart(); 
-	const [cartMessage, setCartMessage] = useState('');
-	
-	async function handleAddToCart(product) {
-		setCartMessage('');
+    const { addItem } = useCart();
 
-		try {
-			await addItem(product.id, quantity);
-
-			setCartMessage(`${product.title} added to cart.`);
-			setTimeout(() => {
-				setCartMessage('');
-			}, 3000);
-		} catch (error) {
-			console.error('Failed to add product:', error);
-		}
-	}
+    const [cartMessage, setCartMessage] = useState('');
+    const [cartError, setCartError] = useState('');
+    const [addingToCart, setAddingToCart] = useState(false);
 
     useEffect(() => {
         let isMounted = true;
@@ -48,7 +36,7 @@ function ProductDetailsPage() {
             setLoading(true);
             setError('');
             setProduct(null);
-            setQuantity(1);
+            setQuantity('1');
 
             try {
                 const response = await apiRequest(
@@ -90,15 +78,39 @@ function ProductDetailsPage() {
         };
     }, [productId]);
 
-    function handleQuantityChange(event) {
-        const value = Number(event.target.value);
+    async function handleAddToCart() {
+        setCartMessage('');
+        setCartError('');
+
+        const requestedQuantity = Number(quantity);
 
         if (
-            Number.isInteger(value) &&
-            value >= 1 &&
-            value <= product.stock
+            !Number.isInteger(requestedQuantity) ||
+            requestedQuantity < 1
         ) {
-            setQuantity(value);
+            setCartError('Quantity must be a positive integer.');
+            return;
+        }
+
+        if (requestedQuantity > product.stock) {
+            setCartError('Requested quantity exceeds available stock.');
+            return;
+        }
+
+        setAddingToCart(true);
+
+        try {
+            await addItem(product.id, requestedQuantity);
+
+            setCartMessage(`${product.title} added to cart.`);
+        } catch (error) {
+            setCartError(
+                error.data?.message ||
+                error.message ||
+                'Failed to add product to cart.'
+            );
+        } finally {
+            setAddingToCart(false);
         }
     }
 
@@ -114,6 +126,7 @@ function ProductDetailsPage() {
         return (
             <CustomerLayout>
                 <p><a href="#/catalog">← Back to products</a></p>
+
                 <p role="alert" className="error-message">
                     {error || 'Product not found.'}
                 </p>
@@ -167,31 +180,38 @@ function ProductDetailsPage() {
                                 type="number"
                                 min="1"
                                 max={product.stock}
+                                step="1"
                                 value={quantity}
-                                onChange={handleQuantityChange}
-                                disabled={product.stock === 0}
+                                onChange={(event) => {
+                                    setQuantity(event.target.value);
+                                    setCartError('');
+                                }}
+                                disabled={
+                                    product.stock === 0 || addingToCart
+                                }
                             />
                         </div>
 
-						
                         <button
                             type="button"
-                            disabled={product.stock === 0}
-							onClick={() => handleAddToCart(product)}
+                            disabled={product.stock === 0 || addingToCart}
+                            onClick={handleAddToCart}
                         >
-                            Add to Cart
+                            {addingToCart
+                                ? 'Adding...'
+                                : 'Add to Cart'}
                         </button>
                     </div>
-						{cartMessage && (
-							<p role="status">{cartMessage}</p>
-						)}
 
-						{cartError && (
-							<p role="alert" className="error-message">
-								{cartError}
-							</p>
-						)}
+                    {cartMessage && (
+                        <p role="status">{cartMessage}</p>
+                    )}
 
+                    {cartError && (
+                        <p role="alert" className="error-message">
+                            {cartError}
+                        </p>
+                    )}
                 </div>
             </section>
         </CustomerLayout>
