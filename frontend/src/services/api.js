@@ -36,6 +36,7 @@ export async function apiRequest(url, options = {}) {
         method = 'GET',
         body,
         headers = {},
+        signal,
     } = options;
 
     const requestMethod = method.toUpperCase();
@@ -74,6 +75,7 @@ export async function apiRequest(url, options = {}) {
         credentials: 'include',
         headers: requestHeaders,
         body: requestBody,
+        signal,
     });
 
     let data = null;

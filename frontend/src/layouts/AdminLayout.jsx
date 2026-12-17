@@ -34,6 +34,7 @@ function AdminLayout({ children }) {
 
                 <nav className="main-nav" aria-label="Admin navigation">
                     <a href="#/admin">Dashboard</a>
+                    <a href="#/admin/statistics">Statistics</a>
                     <a href="#/admin/products">Products</a>
                     <a href="#/admin/orders">Orders</a>
                     <a href="#/catalog">View Store</a>

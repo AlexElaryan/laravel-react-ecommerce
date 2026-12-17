@@ -6,6 +6,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx';
 import AdminOrderDetailsPage from './pages/admin/AdminOrderDetailsPage.jsx';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage.jsx';
 import AdminProductsPage from './pages/admin/AdminProductsPage.jsx';
+import StatisticsPage from './pages/admin/StatisticsPage.jsx';
 import ProductFormPage from './pages/admin/ProductFormPage.jsx';
 
 import CartPage from './pages/customer/CartPage.jsx';
@@ -115,6 +116,7 @@ function App() {
     }
 
     if (route === '/admin') return <AdminDashboardPage />;
+    if (route === '/admin/statistics') return <StatisticsPage />;
     if (route === '/admin/products') return <AdminProductsPage />;
 
     if (
